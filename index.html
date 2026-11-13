@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orden de Trabajo · Villas del Este</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--gd:#085041;--gm:#0F6E56;--gl:#E1F5EE;--bd:#E0E8E5;--ink:#1a1a1a;--mut:#6b7a76;--red:#DC2626}
+body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;background:#F4F7F6;color:var(--ink);padding-bottom:90px}
+.hdr{background:var(--gd);color:#fff;padding:12px 14px;position:sticky;top:0;z-index:5}
+.hdr small{opacity:.65;font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+.hdr h1{font-size:17px;display:flex;justify-content:space-between;align-items:center}
+.pill{background:#5DCAA5;color:var(--gd);font-size:12px;padding:3px 10px;border-radius:20px;font-weight:700}
+main{padding:12px;max-width:720px;margin:auto}
+.card{background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.07);margin-bottom:12px;overflow:hidden}
+.card h2{font-size:12px;color:var(--gd);background:var(--gl);padding:9px 13px;border-bottom:1px solid var(--bd)}
+.b{padding:12px 13px}
+label{display:block;font-size:10px;font-weight:700;color:#4a4a4a;text-transform:uppercase;letter-spacing:.05em;margin:0 0 4px}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--bd);border-radius:6px;font-size:14px;background:#fff;font-family:inherit}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gm);box-shadow:0 0 0 3px rgba(15,110,86,.12)}
+.f{margin-bottom:10px}.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ro{background:var(--gl);border:1px solid #bfe8d8;border-radius:6px;padding:8px 10px;font-size:13px;margin-bottom:8px}
+.ro b{display:block;font-size:10px;color:var(--mut);text-transform:uppercase}
+.est{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.est button{padding:11px 6px;border:2px solid var(--bd);border-radius:8px;background:#fff;font-weight:700;font-size:13px;color:var(--mut)}
+.est button.on{color:#fff}
+.est .Pendiente.on{background:#d97706;border-color:#d97706}.est .Enproceso.on{background:#2A5298;border-color:#2A5298}
+.est .Completada.on{background:var(--gm);border-color:var(--gm)}.est .Rechazada.on{background:var(--red);border-color:var(--red)}
+.row{border:1px solid var(--bd);border-radius:8px;padding:10px;margin-bottom:8px;background:#fafcfb;position:relative}
+.row .x{position:absolute;top:4px;right:6px;border:none;background:none;color:var(--red);font-size:18px}
+.add{width:100%;padding:10px;border:1.5px dashed var(--gm);background:#fff;color:var(--gm);font-weight:700;border-radius:8px;font-size:13px}
+.bar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--bd);padding:10px 12px;display:flex;gap:8px;z-index:9}
+.save{flex:1;padding:13px;border:none;border-radius:8px;background:var(--gm);color:#fff;font-size:15px;font-weight:700}
+.save:disabled{opacity:.6}
+.tot{font-size:12px;color:var(--mut);margin-top:6px}
+#msg{text-align:center;padding:30px 16px;font-size:15px}
+#toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--gd);color:#fff;padding:9px 16px;border-radius:20px;font-size:13px;opacity:0;transition:.3s;pointer-events:none;z-index:20;max-width:90%}
+</style></head><body>
+<div class="hdr"><small>CELIK · Villas del Este · O&amp;M</small><h1>Orden de Trabajo <span class="pill" id="hOt">—</span></h1></div>
+<main id="app"><div id="msg">Cargando…</div></main>
+<div class="bar" id="bar" style="display:none"><button class="save" id="btn">Guardar orden de trabajo</button></div>
+<div id="toast"></div>
+<datalist id="dlAct"></datalist><datalist id="dlMat"></datalist>
+<script>
+// Configuración pública (clave anon: solo puede ejecutar las 2 funciones del formulario)
+const SB='https://avigqpuiuuwqkpdbbzzg.supabase.co';
+const KEY='sb_publishable_KmTrBajlhZ5Zm2-FGZHiuw_KFyunzpv';
+const Q=new URLSearchParams(location.search);const OT=Q.get('ot'),TK=Q.get('k');
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let D=null,est='Pendiente',brig=[],mats=[];
+function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,2600)}
+async function rpc(fn,body){const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok)throw new Error('Error '+r.status);return r.json()}
+const loc=s=>{if(!s)return'';const d=new Date(s);if(isNaN(d))return'';const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes())};
+const iso=s=>s?new Date(s).toISOString():'';
+function hrs(a,b){if(!a||!b)return'';const h=(new Date(b)-new Date(a))/36e5;return h>0?Math.round(h*100)/100:''}
+async function init(){
+  if(!OT||!TK){$('msg').innerHTML='<p style="margin-bottom:12px"><b>Falta el enlace de la orden.</b><br>Abre el link que llegó por WhatsApp, o escribe aquí los datos:</p><div class="card" style="text-align:left"><div class="b"><div class="f"><label>N° de OT</label><input id="mOt" placeholder="OT-0001"></div><div class="f"><label>Código del enlace</label><input id="mK" placeholder="Código después de k="></div><button class="save" style="width:100%" onclick="location.search=\'?ot=\'+encodeURIComponent($(\'mOt\').value.trim())+\'&k=\'+encodeURIComponent($(\'mK\').value.trim())">Abrir orden</button></div></div>';return}
+  try{D=await rpc('r3_ot_get',{p_id:OT,p_token:TK})}catch(e){$('msg').textContent='No se pudo conectar. Revisa tu internet e inténtalo de nuevo.';return}
+  if(D.error){$('msg').textContent='⚠️ '+D.error;return}
+  const o=D.ot,r=D.reporte||{};$('hOt').textContent=o.id_ot;
+  est=r.estado_solicitud||(o.estado==='Terminada'?'Completada':o.estado);
+  brig=(r.brigadas&&r.brigadas.length)?r.brigadas:[{id_brigada:o.brigada||'',actividad:'',desde:o.hora_inicio||'',hasta:o.hora_fin||'',horas:''}];
+  mats=(r.materiales&&r.materiales.length)?r.materiales:[];
+  $('dlAct').innerHTML=D.actividades.map(a=>`<option value="${esc(a)}">`).join('');
+  $('dlMat').innerHTML=D.materiales.map(a=>`<option value="${esc(a)}">`).join('');
+  $('app').innerHTML=`
+  <div class="card"><h2>📋 Datos de la solicitud (automático)</h2><div class="b">
+   <div class="g2"><div class="ro"><b>Apartamento</b>${esc(o.id_apto)}</div><div class="ro"><b>Línea / Origen</b>${esc(o.linea)} · ${esc(o.ref_origen)}</div></div>
+   <div class="ro"><b>Solicitante</b>${esc(o.residente||'—')}</div>
+   <div class="ro"><b>Trabajo asignado</b>${esc(o.actividades||'—')}</div>
+   <div class="ro"><b>Programada</b>${o.fecha_programada?new Date(o.fecha_programada).toLocaleString('es-DO'):'—'}</div></div></div>
+  <div class="card"><h2>✅ Estado de la solicitud</h2><div class="b"><div class="est" id="est"></div></div></div>
+  <div class="card"><h2>🛠️ Trabajo realizado</h2><div class="b">
+   <div class="f"><label>Actividades realizadas (editable)</label><textarea id="act" rows="3">${esc(o.actividades||'')}</textarea></div>
+   <div class="g2"><div class="f"><label>Inicio</label><input type="datetime-local" id="ini" value="${loc(o.hora_inicio)}"></div>
+   <div class="f"><label>Terminación</label><input type="datetime-local" id="fin" value="${loc(o.hora_fin)}"></div></div></div></div>
+  <div class="card"><h2>👷 Brigadas que intervinieron</h2><div class="b"><div id="brigs"></div><button class="add" onclick="addB()">+ Agregar brigada</button><div class="tot" id="totH"></div></div></div>
+  <div class="card"><h2>🧱 Materiales consumidos</h2><div class="b"><div id="mats"></div><button class="add" onclick="addM()">+ Agregar material</button></div></div>
+  <div class="card"><h2>📝 Cierre</h2><div class="b">
+   <div class="f"><label>Ingeniero / responsable que reporta</label><select id="ej"><option value="">—</option>${D.personal.map(p=>`<option ${r.ejecutor===p?'selected':''}>${esc(p)}</option>`).join('')}</select></div>
+   <div class="f"><label>Observaciones</label><textarea id="nt" rows="3" placeholder="Qué se hizo, pendientes, motivo de rechazo…">${esc(r.notas||'')}</textarea></div></div></div>`;
+  $('bar').style.display='flex';drawEst();drawB();drawM();
+}
+function drawEst(){$('est').innerHTML=['Pendiente','En proceso','Completada','Rechazada'].map(s=>`<button class="${s.replace(' ','')} ${est===s?'on':''}" onclick="est='${s}';drawEst()">${s}</button>`).join('')}
+function drawB(){
+  $('brigs').innerHTML=brig.map((b,i)=>`<div class="row"><button class="x" onclick="brig.splice(${i},1);drawB()">×</button>
+  <div class="f"><label>Brigada</label><select onchange="brig[${i}].id_brigada=this.value"><option value="">—</option>${D.brigadas.map(x=>`<option value="${esc(x.id)}" ${b.id_brigada===x.id?'selected':''}>${esc(x.id)} · ${esc(x.especialidad||'')} · ${esc(x.miembros||'')}</option>`).join('')}</select></div>
+  <div class="f"><label>Actividad de esta brigada</label><input list="dlAct" value="${esc(b.actividad)}" oninput="brig[${i}].actividad=this.value"></div>
+  <div class="g2"><div class="f"><label>Desde</label><input type="datetime-local" value="${loc(b.desde)}" onchange="brig[${i}].desde=iso(this.value);autoH(${i})"></div>
+  <div class="f"><label>Hasta</label><input type="datetime-local" value="${loc(b.hasta)}" onchange="brig[${i}].hasta=iso(this.value);autoH(${i})"></div></div>
+  <div class="f"><label>Horas (se calcula, puedes corregir)</label><input type="number" step="0.25" min="0" id="h${i}" value="${b.horas??''}" oninput="brig[${i}].horas=this.value;tot()"></div></div>`).join('');tot()}
+function autoH(i){const h=hrs(brig[i].desde,brig[i].hasta);if(h!==''){brig[i].horas=h;$('h'+i).value=h}tot()}
+function tot(){const t=brig.reduce((s,b)=>s+(parseFloat(b.horas)||0),0);$('totH').textContent='Total horas-brigada: '+t}
+function addB(){brig.push({id_brigada:'',actividad:'',desde:'',hasta:'',horas:''});drawB()}
+function drawM(){
+  $('mats').innerHTML=mats.map((m,i)=>`<div class="row"><button class="x" onclick="mats.splice(${i},1);drawM()">×</button>
+  <div class="f"><label>Material</label><input list="dlMat" value="${esc(m.material)}" oninput="mats[${i}].material=this.value"></div>
+  <div class="g2"><div class="f"><label>Cantidad</label><input type="number" step="0.01" min="0" value="${m.cantidad??''}" oninput="mats[${i}].cantidad=this.value"></div>
+  <div class="f"><label>Unidad</label><select onchange="mats[${i}].unidad=this.value">${['UND','M2','ML','M3','GL','LB','KG','SACO','CAJA','PLG'].map(u=>`<option ${(m.unidad||'UND')===u?'selected':''}>${u}</option>`).join('')}</select></div></div>
+  <div class="f"><label>Usado en actividad (opcional)</label><input list="dlAct" value="${esc(m.actividad||'')}" oninput="mats[${i}].actividad=this.value"></div></div>`).join('')||'<p class="tot">Sin materiales.</p>'}
+function addM(){mats.push({material:'',cantidad:'',unidad:'UND',actividad:''});drawM()}
+$('btn').onclick=async()=>{
+  const ini=$('ini').value,fin=$('fin').value;
+  if(ini&&fin&&new Date(fin)<new Date(ini)){toast('La terminación es anterior al inicio');return}
+  if((est==='Completada')&&!ini){toast('Indica la hora de inicio');return}
+  const p={estado_solicitud:est,actividades:$('act').value,hora_inicio:iso(ini),hora_fin:iso(fin),ejecutor:$('ej').value,notas:$('nt').value,
+    brigadas:brig.filter(b=>b.id_brigada).map(b=>({...b,horas:parseFloat(b.horas)||0})),
+    materiales:mats.filter(m=>m.material&&m.material.trim())};
+  $('btn').disabled=true;$('btn').textContent='Guardando…';
+  try{const r=await rpc('r3_ot_save',{p_id:OT,p_token:TK,p});
+    if(r.error)throw new Error(r.error);toast('✅ Guardado correctamente')}
+  catch(e){toast('No se pudo guardar: '+e.message+'. Inténtalo de nuevo.')}
+  $('btn').disabled=false;$('btn').textContent='Guardar orden de trabajo'};
+init();
+</script></body></html>
