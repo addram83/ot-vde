@@ -81,7 +81,7 @@ async function init(){
    <div class="ro"><b>Solicitante</b>${esc(o.residente||'—')}</div>
    <div class="ro"><b>Trabajo asignado</b>${esc(o.actividades||'—')}</div>
    <div class="g2"><div class="ro"><b>Teléfono del cliente</b>${esc((D.cliente&&D.cliente.telefono)||'—')}</div><div class="ro"><b>Horario preferido por el cliente</b>${esc((D.cliente&&D.cliente.horario)||'No indicó')}</div></div></div></div>
-  <div class="card"><h2>📅 Cita con el cliente</h2><div class="b"><p class="tot" style="margin:0 0 8px">Coordina la cita con el cliente (respeta su horario preferido) y registra aquí la fecha acordada.</p>
+  <div class="card"><h2>📅 Cita con el cliente</h2><div class="b"><p class="tot" style="margin:0 0 8px">Adalberto ya contactó al cliente. Coordina con él el horario más conveniente para ambos (respeta el horario preferido del cliente) y registra aquí la fecha acordada.</p>
    <div class="f"><label>Fecha y hora acordadas</label><input type="datetime-local" id="cita" value="${loc(o.fecha_programada)}"></div></div></div>
   <div class="card"><h2>✅ Estado de la solicitud</h2><div class="b"><div class="est" id="est"></div></div></div>
   <div class="card"><h2>🛠️ Trabajo realizado</h2><div class="b">
