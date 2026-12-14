@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Mi trabajo · Villas del Este</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--gd:#085041;--gm:#0F6E56;--gl:#E1F5EE;--bd:#E0E8E5;--ink:#1a1a1a;--mut:#5b6b67;--red:#B91C1C;--amb:#B45309}
+body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;background:#F4F7F6;color:var(--ink);font-size:16px;padding-bottom:40px}
+.hdr{background:var(--gd);color:#fff;padding:12px 14px;position:sticky;top:0;z-index:5}
+.hdr small{opacity:.7;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.hdr h1{font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pill{background:#5DCAA5;color:var(--gd);font-size:13px;padding:3px 10px;border-radius:20px;font-weight:700;white-space:nowrap}
+main{padding:12px;max-width:720px;margin:auto}
+.card{background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.07);margin-bottom:12px;padding:14px}
+.card h2{font-size:15px;color:var(--gd);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.kp{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.kp div{background:var(--gl);border-radius:10px;padding:10px}.kp b{display:block;font-size:24px;color:var(--gd)}.kp span{font-size:13px;color:var(--mut)}
+.kp div.r{background:#FEE2E2}.kp div.r b{color:var(--red)}
+.it{border-top:1px solid var(--bd);padding:10px 0}.it:first-of-type{border-top:none}
+.it .t{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.it p{font-size:14px;color:var(--mut);margin-top:4px}
+.tag{font-size:12px;border-radius:10px;padding:2px 8px;background:var(--gl);color:var(--gd);font-weight:600;white-space:nowrap}
+.tag.r{background:#FEE2E2;color:var(--red)}.tag.a{background:#FEF3C7;color:var(--amb)}
+.go{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border-radius:10px;background:var(--gm);color:#fff;font-size:17px;font-weight:700;text-decoration:none;margin-top:8px}
+.go.sec{background:#fff;color:var(--gm);border:2px solid var(--gm)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--bd)}
+p.n{font-size:13px;color:var(--mut);margin-top:6px}
+#msg{text-align:center;padding:30px 16px}
+</style></head><body>
+<div class="hdr"><small>CELIK · Villas del Este</small><h1><span id="hN">Mi trabajo</span><span class="pill" id="hR">—</span></h1></div>
+<main id="app"><div id="msg">Cargando…</div></main>
+<script>
+const SB='https://avigqpuiuuwqkpdbbzzg.supabase.co', KEY='sb_publishable_KmTrBajlhZ5Zm2-FGZHiuw_KFyunzpv';
+const K=new URLSearchParams(location.search).get('k')||'';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TZ='America/Santo_Domingo';
+const fDT=v=>v?new Date(v).toLocaleString('es-DO',{timeZone:TZ,weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
+const fD=v=>v?new Date(String(v).length===10?v+'T12:00:00-04:00':v).toLocaleDateString('es-DO',{timeZone:TZ,day:'numeric',month:'short'}):'';
+const money=v=>'RD$ '+Number(v||0).toLocaleString('es-DO',{maximumFractionDigits:0});
+const hoy=()=>new Date().toLocaleDateString('en-CA',{timeZone:TZ});
+const wa=t=>{let d=String(t||'').replace(/\D/g,'');if(d.length===10&&/^(809|829|849)/.test(d))d='1'+d;return d.length>=11?d:''};
+const ROL={gerencia:'Gerencia',servicio:'Servicio al cliente',encargado:'Encargado',contratista:'Contratista'};
+async function rpc(fn,body){
+  const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok){const e=new Error('Error '+r.status);throw e}
+  return r.json();
+}
+const card=(t,b,x)=>'<section class="card"><h2><span>'+t+'</span>'+(x||'')+'</h2>'+b+'</section>';
+const kp=(v,l,r)=>'<div'+(r?' class="r"':'')+'><b>'+v+'</b><span>'+l+'</span></div>';
+function campo(d,o){if(!d.campo_url||!o.k)return '';return d.campo_url.replace(/[?#].*$/,'')+'?ot='+encodeURIComponent(o.id)+'&k='+encodeURIComponent(o.k)}
+function estadoTag(o){const lim=o.lim&&o.lim<hoy(),venc=o.e==='Pendiente'&&o.cita&&new Date(o.cita).getTime()<Date.now()-12*36e5;
+  if(lim)return '<span class="tag r">Pasó la fecha límite</span>';if(venc)return '<span class="tag r">Cita vencida</span>';
+  if(o.e==='Terminada')return '<span class="tag a">Falta la firma</span>';if(o.e==='En proceso')return '<span class="tag">En ejecución</span>';
+  return o.cita?'<span class="tag">Con cita</span>':'<span class="tag a">Sin cita</span>'}
+function ordenes(d){
+  const xs=d.ordenes||[];
+  if(!xs.length) return card('Tus órdenes','<p class="n">No tienes órdenes abiertas ahora. Cuando la oficina te asigne una, aparece aquí.</p>');
+  const hoyD=hoy(), deHoy=xs.filter(o=>o.cita&&new Date(o.cita).toLocaleDateString('en-CA',{timeZone:TZ})===hoyD);
+  const it=o=>'<div class="it"><div class="t"><span>'+esc(o.apto)+' · '+esc(o.l)+'</span>'+estadoTag(o)+'</div><p>'+esc(String(o.t||'').slice(0,160))+'</p>'
+    +'<p>'+(o.cita?'Cita: '+esc(fDT(o.cita)):'Sin cita todavía')+(o.lim?' · Fecha límite: '+esc(fD(o.lim)):'')+(o.cli?' · Cliente: '+esc(o.cli):'')+'</p>'
+    +(o.cobro&&o.cobro.m!=null?'<p>Se te cobra por este defecto: <b>'+esc(money(o.cobro.m))+'</b> ('+esc(o.cobro.e||'')+')</p>':'')
+    +(campo(d,o)?'<a class="go" href="'+esc(campo(d,o))+'">Abrir esta orden</a>':'')+'</div>';
+  let h='';
+  if(deHoy.length) h+=card('Hoy',deHoy.map(it).join(''),'<span class="pill">'+deHoy.length+'</span>');
+  const rest=xs.filter(o=>!deHoy.includes(o));
+  if(rest.length) h+=card(deHoy.length?'Lo demás':'Tus órdenes',rest.map(it).join(''),'<span class="pill">'+rest.length+'</span>');
+  return h;
+}
+function cuenta(d){const c=d.cuenta;if(!c)return '';
+  return card('Tu estado de cuenta','<div class="kp">'+kp(money(c.por_cobrar),'Por descontar',c.por_cobrar>0)+kp(money(c.cobrado),'Ya descontado')+'</div>'
+    +(c.lista&&c.lista.length?'<table style="margin-top:10px"><thead><tr><th>Orden</th><th>Apto</th><th>Monto</th><th>Estado</th></tr></thead><tbody>'+c.lista.map(x=>'<tr><td>'+esc(x.id)+'</td><td>'+esc(x.apto)+'</td><td>'+esc(money(x.m))+'</td><td>'+esc(x.e)+'</td></tr>').join('')+'</tbody></table>':'<p class="n">No tienes cobros por defectos.</p>')
+    +'<p class="n">Son montos por defectos que la oficina registró como tuyos. Si no estás de acuerdo con alguno, habla con la oficina.</p>')}
+function gerencia(d){const k=d.kpi||{};
+  let h=card('Cómo vamos','<div class="kp">'+kp(k.abiertas||0,'Órdenes abiertas')+kp(k.vencidas||0,'Citas vencidas',k.vencidas>0)+kp(k.sin_brigada||0,'Sin brigada',k.sin_brigada>0)+kp(k.sin_firma||0,'Terminadas sin firma')+kp(k.cerradas||0,'Cerradas')+kp(money(k.por_cobrar),'Por cobrar a contratistas')+'</div><p class="n">R2: '+(k.r2||0)+' abiertas · R3: '+(k.r3||0)+' abiertas.</p>');
+  const en=d.encargados||[];
+  if(en.length)h+=card('Por encargado','<table><thead><tr><th>Encargado</th><th>Abiertas</th><th>Vencidas</th><th>Cerradas</th></tr></thead><tbody>'+en.map(e=>'<tr><td>'+esc(e.n)+'</td><td>'+e.ab+'</td><td>'+(e.venc?'<b style="color:var(--red)">'+e.venc+'</b>':0)+'</td><td>'+e.ce+'</td></tr>').join('')+'</tbody></table>');
+  const co=d.contratistas||[];
+  if(co.length)h+=card('Contratistas','<table><thead><tr><th>Contratista</th><th>Abiertas</th><th>Tarde</th><th>Por cobrar</th></tr></thead><tbody>'+co.map(c=>'<tr><td>'+esc(c.n||c.id)+'</td><td>'+c.ab+'</td><td>'+(c.tarde?'<b style="color:var(--red)">'+c.tarde+'</b>':0)+'</td><td>'+esc(money(c.cobrar))+'</td></tr>').join('')+'</tbody></table>');
+  const an=d.antiguas||[];
+  if(an.length)h+=card('Las más antiguas abiertas',an.map(o=>'<div class="it"><div class="t"><span>'+esc(o.id)+' · '+esc(o.apto)+'</span>'+estadoTag(o)+'</div><p>'+esc(o.t)+'</p><p>'+esc(o.enc||'Sin encargado')+' · '+esc(o.b||'sin brigada')+(o.cita?' · '+esc(fDT(o.cita)):'')+'</p></div>').join(''));
+  return h;}
+function servicio(d){
+  const tel=x=>wa(x.tel)?'<a class="go sec" href="https://wa.me/'+wa(x.tel)+'">WhatsApp a '+esc(String(x.cli||'el cliente').split(' ')[0])+'</a>':'<p class="n">Sin teléfono guardado.</p>';
+  const it=(o,ex)=>'<div class="it"><div class="t"><span>'+esc(o.apto)+' · '+esc(o.l)+'</span><span class="tag">'+esc(o.id)+'</span></div><p>'+esc(o.t)+'</p><p>'+esc(o.cli||'Sin nombre')+(ex?' · '+ex:'')+'</p>'+tel(o)+'</div>';
+  let h='';
+  const c=d.citas||[], s=d.sin_cita||[], f=d.sin_firma||[], r=d.reportes||[], m=d.mensajes||[];
+  h+=card('Para confirmar en los próximos 7 días',c.length?c.map(o=>it(o,'Cita: '+esc(fDT(o.cita)))).join(''):'<p class="n">No hay citas en los próximos 7 días.</p>','<span class="pill">'+c.length+'</span>');
+  if(f.length)h+=card('Terminadas: coordinar la firma',f.map(o=>it(o)).join(''),'<span class="pill">'+f.length+'</span>');
+  if(r.length||m.length)h+=card('Lo que escribieron los propietarios',r.map(x=>'<div class="it"><div class="t"><span>'+esc(x.apto)+'</span><span class="tag a">Reporte nuevo</span></div><p>'+esc(x.area||'')+' · '+esc(x.d)+'</p><p>'+esc(fDT(x.ts))+'</p></div>').join('')+m.map(x=>'<div class="it"><div class="t"><span>'+esc(x.apto)+'</span><span class="tag a">Mensaje</span></div><p>'+esc(x.d)+'</p><p>'+esc(fDT(x.ts))+'</p></div>').join(''));
+  h+=card('Sin cita todavía',s.length?'<details><summary>Ver las '+s.length+' órdenes</summary>'+s.map(o=>it(o,'Encargado: '+esc(o.enc||'—'))).join('')+'</details>':'<p class="n">Todas tienen cita.</p>','<span class="pill">'+s.length+'</span>');
+  h+='<p class="n">Las citas, los reportes y las firmas se registran en Centro 3R desde la oficina.</p>';
+  return h;}
+(async()=>{
+  if(!/^[a-f0-9]{20,64}$/.test(K)){$('#app').innerHTML='<div id="msg">Este enlace no está completo. Pide uno nuevo a la oficina.</div>';return}
+  let d;try{d=await rpc('r3_equipo_get',{p_token:K})}catch(e){$('#app').innerHTML='<div id="msg">No pude conectar. Revisa la señal y vuelve a abrir el enlace.</div>';return}
+  if(!d||d.error){$('#app').innerHTML='<div id="msg">'+esc(d&&d.error||'Enlace no válido.')+'</div>';return}
+  $('#hN').textContent=d.nombre||'Mi trabajo';$('#hR').textContent=ROL[d.rol]||'';
+  let h=d.rol==='gerencia'?gerencia(d):d.rol==='servicio'?servicio(d):ordenes(d)+cuenta(d);
+  h+='<p class="n" style="text-align:center">Actualizado: '+esc(fDT(d.ahora))+' · Este enlace es solo para ti y vence el '+esc(fD(d.vence))+'.</p>';
+  $('#app').innerHTML=h;
+})();
+</script>
+</body></html>
