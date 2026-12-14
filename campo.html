@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Trabajo de hoy · Villas del Este</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--gd:#085041;--gm:#0F6E56;--gl:#E1F5EE;--bd:#E0E8E5;--ink:#1a1a1a;--mut:#5b6b67;--red:#B91C1C;--amb:#B45309}
+body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;background:#F4F7F6;color:var(--ink);font-size:16px;padding-bottom:40px}
+.hdr{background:var(--gd);color:#fff;padding:12px 14px;position:sticky;top:0;z-index:5}
+.hdr small{opacity:.7;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.hdr h1{font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pill{background:#5DCAA5;color:var(--gd);font-size:13px;padding:3px 10px;border-radius:20px;font-weight:700}
+main{padding:12px;max-width:620px;margin:auto}
+.card{background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.07);margin-bottom:12px;padding:14px}
+.card h2{font-size:15px;color:var(--gd);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.ok{color:var(--gm);font-size:14px}
+.big{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:64px;border:none;border-radius:12px;background:var(--gm);color:#fff;font-size:19px;font-weight:700;margin-top:8px}
+.big.sec{background:#fff;color:var(--gm);border:2px solid var(--gm)}
+.big.red{background:#fff;color:var(--red);border:2px solid var(--red)}
+.big:disabled{opacity:.45}
+.big.done{background:var(--gl);color:var(--gd)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+p.n{font-size:14px;color:var(--mut);margin-top:6px}
+input,textarea{width:100%;padding:12px;border:1px solid var(--bd);border-radius:8px;font-size:16px;font-family:inherit;margin-top:6px}
+.th{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.th img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--bd)}
+canvas{width:100%;height:180px;border:2px dashed var(--bd);border-radius:10px;background:#fff;touch-action:none;margin-top:8px}
+.st{display:flex;gap:6px;margin:6px 0 2px}.st span{flex:1;height:6px;border-radius:3px;background:var(--bd)}.st span.on{background:var(--gm)}
+.stars{display:flex;gap:6px;margin-top:8px}.stars button{flex:1;min-height:56px;font-size:26px;border:2px solid var(--bd);border-radius:10px;background:#fff}
+.stars button.on{border-color:var(--amb);background:#FEF3C7}
+.mat{display:grid;grid-template-columns:1fr 80px 36px;gap:6px;align-items:center;margin-top:6px}.mat button{height:44px;border:none;background:none;color:var(--red);font-size:22px}
+details summary{font-weight:700;color:var(--gd);min-height:44px;display:flex;align-items:center}
+#msg{text-align:center;padding:30px 16px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--gd);color:#fff;padding:11px 18px;border-radius:22px;font-size:15px;opacity:0;transition:.3s;pointer-events:none;z-index:20;max-width:92vw;text-align:center}
+#net{display:none;background:#FEF3C7;color:#7c2d12;font-size:14px;padding:8px 12px;text-align:center}
+.hid{display:none}
+</style></head><body>
+<div class="hdr"><small>CELIK · Villas del Este</small><h1><span id="hApto">Trabajo de hoy</span><span class="pill" id="hOt">—</span></h1></div>
+<div id="net">Sin señal. Lo que hagas se guarda en el teléfono y se envía solo cuando vuelva la señal.</div>
+<main id="app"><div id="msg">Cargando…</div></main>
+<div id="toast" role="status"></div>
+<datalist id="dl"></datalist>
+<script>
+'use strict';
+/* Configuración pública: la clave publicable solo puede ejecutar las funciones de esta pantalla, y cada una exige el enlace de la orden. */
+const SB='https://avigqpuiuuwqkpdbbzzg.supabase.co', KEY='sb_publishable_KmTrBajlhZ5Zm2-FGZHiuw_KFyunzpv';
+const Q=new URLSearchParams(location.search), OT=Q.get('ot'), TK=Q.get('k');
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
+const fDT=v=>v?new Date(v).toLocaleString('es-DO',{timeZone:'America/Santo_Domingo',weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
+const QK='c3r_campo_'+OT;
+let D=null, S={llegue:false,antes:0,despues:0,termine:false,firma:null,encuesta:false}, nota=0, mats=[];
+function toast(t,ms){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,ms||3200)}
+async function rpc(fn,body){
+  const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok){const e=new Error('Error '+r.status);e.http=r.status;throw e}
+  return r.json();
+}
+/* cola sin señal: cada paso tiene su propio id, así un reenvío nunca lo duplica */
+const cola=()=>{try{return JSON.parse(localStorage.getItem(QK)||'[]')}catch(e){return []}};
+const guardaCola=q=>{try{localStorage.setItem(QK,JSON.stringify(q))}catch(e){toast('El teléfono no tiene espacio para guardar. Libera espacio o espera señal.')}};
+let enviando=false;
+async function enviarCola(){
+  if(enviando) return; enviando=true;
+  try{
+    let q=cola();
+    while(q.length){
+      const it=q[0]; let r;
+      try{r=await rpc(it.fn,it.body)}catch(e){if(!e.http){$('net').style.display='block';return}r={error:'No se pudo guardar ('+e.http+')'}}
+      $('net').style.display='none';
+      q.shift(); guardaCola(q);
+      if(r&&r.error){toast(r.error,5000);if(r.falta==='foto'){S.termine=false;S.despues=0}if(it.fn==='r3_campo_firma')S.firma=null;await cargar(true);return}
+    }
+  }finally{enviando=false}
+}
+function hacer(fn,body,local){
+  local&&local(); const q=cola(); q.push({fn,body:Object.assign({p_id:OT,p_token:TK},body)}); guardaCola(q); pintar(); enviarCola();
+}
+addEventListener('online',enviarCola);
+addEventListener('offline',()=>$('net').style.display='block');
+
+async function cargar(silencio){
+  if(!OT||!TK){$('app').innerHTML='<div id="msg"><b>Falta el enlace de la orden.</b><br>Abre el enlace que te llegó por WhatsApp.</div>';return}
+  let r;
+  try{r=await rpc('r3_campo_get',{p_id:OT,p_token:TK})}catch(e){if(!silencio)$('app').innerHTML='<div id="msg">No hay conexión. Revisa la señal y vuelve a abrir el enlace.</div>';return}
+  if(r.error){$('app').innerHTML='<div id="msg"><b>'+esc(r.error)+'</b></div>';return}
+  D=r; const o=r.ot;
+  const pend=cola();
+  S.llegue=!!o.inicio||pend.some(x=>x.body.p&&x.body.p.paso==='llegue');
+  S.antes=(r.fotos&&r.fotos.antes||0)+pend.filter(x=>x.body.p_tipo==='antes').length;
+  S.despues=(r.fotos&&r.fotos.despues||0)+pend.filter(x=>x.body.p_tipo==='despues').length;
+  S.termine=o.estado==='Terminada'||!!o.fin||pend.some(x=>x.body.p&&x.body.p.paso==='termine');
+  S.firma=r.firma||null;
+  mats=(r.materiales||[]).map(m=>({m:m.m,c:m.c,u:m.u||''}));
+  $('dl').innerHTML=(r.catalogo||[]).slice(0,3000).map(d=>'<option value="'+esc(d)+'">').join('');
+  pintar();
+}
+function paso(n,t,hecho,body){return '<div class="card"><h2><span>'+n+'. '+t+'</span>'+(hecho?'<span class="ok">✓ Hecho</span>':'')+'</h2>'+body+'</div>'}
+function pintar(){
+  if(!D) return; const o=D.ot;
+  $('hOt').textContent=o.id; $('hApto').textContent='Apto '+o.apto;
+  if(o.cerrada){$('app').innerHTML='<div class="card"><h2>Esta orden ya está cerrada</h2><p class="n">Gracias. No hace falta hacer nada más aquí.</p></div>';return}
+  const n=[S.llegue,S.antes>0,S.termine,!!S.firma].filter(Boolean).length;
+  let h='<div class="card"><p><b>'+esc(o.trabajo||'Trabajo')+'</b></p>'
+    +'<p class="n">'+(o.cita?'Cita: '+esc(fDT(o.cita))+' · ':'')+(D.cliente&&D.cliente.nombre?'Propietario: '+esc(D.cliente.nombre):'')+(o.brigada?' · Brigada '+esc(o.brigada):'')+'</p>'
+    +'<div class="st">'+[0,1,2,3].map(i=>'<span class="'+(i<n?'on':'')+'"></span>').join('')+'</div>'
+    +'<p class="n">Cada paso queda registrado a tu nombre'+(o.encargado?', '+esc(o.encargado):'')+', con la hora. Así la oficina ve tu trabajo sin tener que llamarte.</p></div>';
+  h+=paso(1,'Llegué',S.llegue,S.llegue?'<p class="n">Llegada registrada.</p>':'<button class="big" id="bLl">📍 Llegué</button>');
+  h+=paso(2,'Fotos',S.antes&&S.despues,
+    '<div class="g2"><button class="big sec" id="bFa">📷 Antes'+(S.antes?' ('+S.antes+')':'')+'</button><button class="big sec" id="bFd">📷 Después'+(S.despues?' ('+S.despues+')':'')+'</button></div>'
+    +'<input type="file" id="fi" accept="image/*" capture="environment" class="hid"><div class="th" id="th"></div><p class="n">Sin la foto de después no se puede marcar terminado. La foto protege tu trabajo si luego hay un reclamo.</p>');
+  h+=paso(3,'Terminé',S.termine,S.termine?'<p class="n">Trabajo marcado como terminado.</p>':'<button class="big" id="bTe"'+(S.despues?'':' disabled')+'>✅ Terminé</button>'+(S.despues?'':'<p class="n">Primero la foto de después.</p>')
+    +'<details style="margin-top:10px"><summary>Materiales usados (opcional)</summary><div id="mats"></div><button class="big sec" id="bMa" style="min-height:48px;font-size:16px">+ Agregar material</button><button class="big" id="bMs" style="min-height:48px;font-size:16px">Guardar materiales</button></details>');
+  if(S.termine) h+=paso(4,'Firma del propietario',!!S.firma,S.firma?'<p class="n">'+(S.firma.conforme?'Firmó conforme ':'No quedó conforme ')+esc(S.firma.firmante)+'. La oficina lo revisa y cierra la orden.</p>'
+    :'<p class="n">Entrega el teléfono al propietario para que revise el trabajo y firme.</p><input id="fNom" placeholder="Nombre de quien firma" autocomplete="name"><canvas id="cv"></canvas><button class="big sec" id="bBo" style="min-height:44px;font-size:15px">Borrar la firma</button><button class="big" id="bCf">Estoy conforme y firmo</button><button class="big red" id="bNc">No estoy conforme</button>');
+  if(S.firma&&!S.encuesta) h+=paso(5,'¿Cómo le atendieron?',false,'<p class="n">Para el propietario. Una pregunta y listo.</p><div class="stars">'+[1,2,3,4,5].map(i=>'<button data-s="'+i+'" class="'+(i<=nota?'on':'')+'">'+(i<=nota?'★':'☆')+'</button>').join('')+'</div><textarea id="eCo" rows="2" placeholder="Comentario (opcional)"></textarea><button class="big" id="bEn"'+(nota?'':' disabled')+'>Enviar</button>');
+  if(S.encuesta) h+='<div class="card"><h2>¡Listo, gracias!</h2><p class="n">Todo quedó registrado.</p></div>';
+  $('app').innerHTML=h; enlazar();
+}
+function enlazar(){
+  const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
+  on('bLl',()=>hacer('r3_campo_paso',{p:{paso:'llegue',ts:new Date().toISOString()}},()=>{S.llegue=true;toast('Llegada registrada')}));
+  let tipo='antes';
+  on('bFa',()=>{tipo='antes';$('fi').click()}); on('bFd',()=>{tipo='despues';$('fi').click()});
+  const fi=$('fi'); if(fi) fi.onchange=async()=>{const f=fi.files&&fi.files[0];fi.value='';if(!f)return;toast('Preparando la foto…');
+    try{const d=await comprimir(f);hacer('r3_campo_foto',{p_tipo:tipo,p_datos:d,p_ts:new Date().toISOString(),p_uid:uid()},()=>{S[tipo]++;miniatura(d);toast('Foto de '+(tipo==='antes'?'antes':'después')+' guardada')})}catch(e){toast('No pude usar esa foto. Prueba otra vez.')}};
+  on('bTe',()=>hacer('r3_campo_paso',{p:{paso:'termine',ts:new Date().toISOString()}},()=>{S.termine=true;toast('Trabajo terminado. Ahora la firma del propietario.')}));
+  pintaMats();
+  on('bMa',()=>{mats.push({m:'',c:'',u:''});pintaMats()});
+  on('bMs',()=>{leeMats();hacer('r3_campo_paso',{p:{paso:'materiales',materiales:mats.filter(m=>m.m)}},()=>toast('Materiales guardados'))});
+  firmaCanvas();
+  on('bCf',()=>{const nm=($('fNom').value||'').trim();if(!nm){toast('Escribe el nombre de quien firma');return}if(!FIRMA.trazo){toast('Falta la firma en el recuadro');return}
+    const png=$('cv').toDataURL('image/png');hacer('r3_campo_firma',{p_nombre:nm,p_conforme:true,p_comentario:'',p_png:png,p_ts:new Date().toISOString(),p_uid:uid()},()=>{S.firma={firmante:nm,conforme:true};toast('Firma guardada')})});
+  on('bNc',()=>{const nm=($('fNom').value||'').trim();if(!nm){toast('Escribe el nombre de quien revisa');return}const c=prompt('¿Qué falta o qué no está bien?');if(!c||!c.trim())return;
+    hacer('r3_campo_firma',{p_nombre:nm,p_conforme:false,p_comentario:c.trim(),p_png:FIRMA.trazo?$('cv').toDataURL('image/png'):null,p_ts:new Date().toISOString(),p_uid:uid()},()=>{S.firma={firmante:nm,conforme:false};toast('Anotado. La oficina coordina lo que falta.')})});
+  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{nota=+b.dataset.s;pintar()});
+  on('bEn',()=>hacer('r3_campo_encuesta',{p_nota:nota,p_comentario:($('eCo').value||'').trim(),p_uid:uid()},()=>{S.encuesta=true;toast('¡Gracias!')}));
+}
+function miniatura(d){const t=$('th');if(t)t.insertAdjacentHTML('beforeend','<img src="'+d+'" alt="">')}
+function pintaMats(){const c=$('mats');if(!c)return;c.innerHTML=mats.map((m,i)=>'<div class="mat"><input list="dl" data-i="'+i+'" data-k="m" value="'+esc(m.m)+'" placeholder="Material"><input type="number" inputmode="decimal" data-i="'+i+'" data-k="c" value="'+esc(m.c)+'" placeholder="Cant."><button data-x="'+i+'" aria-label="Quitar">×</button></div>').join('')||'<p class="n">Ninguno todavía.</p>';
+  c.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{leeMats();mats.splice(+b.dataset.x,1);pintaMats()})}
+function leeMats(){document.querySelectorAll('#mats input').forEach(e=>{const m=mats[+e.dataset.i];if(m)m[e.dataset.k]=e.value.trim()})}
+/* fotos de unos 150 KB: se ven bien y suben con poca señal */
+function comprimir(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);
+  let w=im.naturalWidth,h=im.naturalHeight,s=Math.min(1,1280/Math.max(w,h));const cv=document.createElement('canvas');
+  for(let k=0;k<6;k++){cv.width=Math.round(w*s);cv.height=Math.round(h*s);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+    for(const q of [0.72,0.6,0.5]){const d=cv.toDataURL('image/jpeg',q);if(d.length<200000)return res(d)}s*=0.8}
+  res(cv.toDataURL('image/jpeg',0.45))};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
+const FIRMA={trazo:false};
+function firmaCanvas(){const cv=$('cv');if(!cv)return;FIRMA.trazo=false;const r=cv.getBoundingClientRect(),dp=window.devicePixelRatio||1;cv.width=r.width*dp;cv.height=r.height*dp;
+  const x=cv.getContext('2d');x.scale(dp,dp);x.lineWidth=2.4;x.lineCap='round';x.strokeStyle='#111';let d=false;
+  const p=e=>{const b=cv.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
+  cv.onpointerdown=e=>{d=true;cv.setPointerCapture(e.pointerId);const [a,b]=p(e);x.beginPath();x.moveTo(a,b)};
+  cv.onpointermove=e=>{if(!d)return;const [a,b]=p(e);x.lineTo(a,b);x.stroke();FIRMA.trazo=true};
+  cv.onpointerup=()=>d=false;
+  const bo=$('bBo');if(bo)bo.onclick=()=>{x.clearRect(0,0,cv.width,cv.height);FIRMA.trazo=false}}
+cargar().then(enviarCola);
+</script>
+</body></html>

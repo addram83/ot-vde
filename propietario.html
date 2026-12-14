@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mi apartamento · Villas del Este</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--gd:#085041;--gm:#0F6E56;--gl:#E1F5EE;--bd:#E0E8E5;--ink:#1a1a1a;--mut:#5b6b67;--red:#B91C1C;--amb:#B45309}
+body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;background:#F4F7F6;color:var(--ink);font-size:16px;padding-bottom:40px}
+.hdr{background:var(--gd);color:#fff;padding:14px}
+.hdr small{opacity:.7;font-size:11px;letter-spacing:.08em;text-transform:uppercase}.hdr h1{font-size:19px}
+main{padding:12px;max-width:620px;margin:auto}
+.card{background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.07);margin-bottom:12px;padding:14px}
+.card h2{font-size:16px;color:var(--gd);margin-bottom:8px}
+.caso{border:1px solid var(--bd);border-radius:10px;padding:12px;margin-top:8px}
+.chip{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:14px;background:var(--gl);color:var(--gd);margin-top:6px}
+.chip.w{background:#FEF3C7;color:#7c2d12}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;border:none;border-radius:10px;background:var(--gm);color:#fff;font-size:17px;font-weight:700;margin-top:8px}
+.btn.sec{background:#fff;color:var(--gm);border:2px solid var(--gm)}.btn:disabled{opacity:.45}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+p.n{font-size:14px;color:var(--mut);margin-top:6px}
+label{display:block;font-size:14px;font-weight:600;margin-top:10px}
+input,textarea,select{width:100%;padding:12px;border:1px solid var(--bd);border-radius:8px;font-size:16px;font-family:inherit;margin-top:4px;background:#fff}
+.th{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.th img{width:72px;height:72px;object-fit:cover;border-radius:8px}
+.stars{display:flex;gap:6px;margin-top:8px}.stars button{flex:1;min-height:50px;font-size:24px;border:2px solid var(--bd);border-radius:10px;background:#fff}.stars button.on{border-color:var(--amb);background:#FEF3C7}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}td{padding:6px 4px;border-bottom:1px solid var(--bd)}
+#msg{text-align:center;padding:30px 16px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--gd);color:#fff;padding:11px 18px;border-radius:22px;font-size:15px;opacity:0;transition:.3s;pointer-events:none;z-index:20;max-width:92vw;text-align:center}
+.hid{display:none}
+</style></head><body>
+<div class="hdr"><small>CELIK · Villas del Este · Postventa</small><h1 id="hT">Mi apartamento</h1></div>
+<main id="app"><div id="msg">Cargando…</div></main>
+<div id="toast" role="status"></div>
+<script>
+'use strict';
+/* Configuración pública: la clave publicable solo puede ejecutar las funciones del portal, y cada una exige el enlace personal. */
+const SB='https://avigqpuiuuwqkpdbbzzg.supabase.co', KEY='sb_publishable_KmTrBajlhZ5Zm2-FGZHiuw_KFyunzpv';
+const TK=new URLSearchParams(location.search).get('k');
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
+const fDT=v=>v?new Date(v).toLocaleString('es-DO',{timeZone:'America/Santo_Domingo',weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'}):'';
+const fD=v=>v?new Date(String(v).length===10?v+'T12:00:00-04:00':v).toLocaleDateString('es-DO',{timeZone:'America/Santo_Domingo',day:'numeric',month:'long',year:'numeric'}):'';
+let D=null, fotos=[], enc={};
+function toast(t,ms){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,ms||3200)}
+async function rpc(fn,body){const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok)throw new Error('Error '+r.status);return r.json()}
+async function cargar(){
+  if(!TK){$('app').innerHTML='<div id="msg"><b>Falta su enlace personal.</b><br>Ábralo desde el mensaje que le envió la oficina.</div>';return}
+  try{D=await rpc('r3_prop_get',{p_token:TK})}catch(e){$('app').innerHTML='<div id="msg">No hay conexión. Revise su internet y vuelva a abrir el enlace.</div>';return}
+  if(D.error){$('app').innerHTML='<div id="msg"><b>'+esc(D.error)+'</b></div>';return}
+  pintar();
+}
+function aviso(){
+  return '<div class="card"><h2>Antes de empezar</h2><p>Hola'+(D.nombre?' '+esc(D.nombre):'')+'. Aquí puede ver cómo van los casos de su apartamento '+esc(D.apto)+', confirmar visitas y reportar algo nuevo con fotos.</p>'
+   +'<p class="n">Aviso de privacidad: CELIK usa los datos de su apartamento, sus mensajes y las fotos que envíe solo para atender la garantía y el servicio postventa de Villas del Este. No los compartimos con terceros fuera de ese fin. Puede pedir en la oficina que corrijamos o borremos sus datos. Este enlace es personal; no lo reenvíe.</p>'
+   +'<button class="btn" id="bOk">Acepto y continúo</button></div>';
+}
+function pintar(){
+  $('hT').textContent='Apartamento '+(D.apto||'');
+  if(!D.consentimiento){$('app').innerHTML=aviso();$('bOk').onclick=async()=>{try{const r=await rpc('r3_prop_consentir',{p_token:TK});if(r&&r.error)return toast(r.error);await cargar()}catch(e){toast('No se pudo guardar. Intente de nuevo.')}};return}
+  const casos=D.casos||[], abiertos=casos.filter(c=>c.estado!=='Resuelto'), cerrados=casos.filter(c=>c.estado==='Resuelto');
+  let h='<div class="card"><h2>Sus casos</h2>'+(abiertos.length?abiertos.map(caso).join(''):'<p class="n">No tiene casos abiertos.</p>')
+    +(cerrados.length?'<details style="margin-top:10px"><summary>Casos resueltos ('+cerrados.length+')</summary>'+cerrados.map(caso).join('')+'</details>':'')+'</div>';
+  h+='<div class="card"><h2>Reportar algo nuevo</h2><label for="rA">¿Dónde?</label><select id="rA"><option value="">Elija</option>'+['Cocina','Baño','Habitación','Sala o comedor','Balcón','Puertas o ventanas','Electricidad','Agua o plomería','Áreas comunes','Otro'].map(x=>'<option>'+x+'</option>').join('')+'</select>'
+    +'<label for="rD">¿Qué pasa?</label><textarea id="rD" rows="3" placeholder="Por ejemplo: sale agua debajo del lavamanos"></textarea>'
+    +'<label for="rH">¿Qué horario le conviene para la visita?</label><input id="rH" placeholder="Por ejemplo: martes en la mañana">'
+    +'<div class="g2"><button class="btn sec" id="bFo">📷 Agregar foto</button><button class="btn" id="bRe">Enviar reporte</button></div><input type="file" id="fi" accept="image/*" class="hid"><div class="th" id="th"></div><p class="n">Hasta 4 fotos. La oficina le contactará para coordinar.</p></div>';
+  const g=D.garantia||[];
+  if(g.length) h+='<div class="card"><h2>Garantía de su apartamento</h2>'+(D.recibido?'<p class="n">Recibido el '+esc(fD(D.recibido))+'.</p>':'')+'<table>'+g.map(x=>'<tr><td>'+esc(x.categoria)+'</td><td>'+(x.vence?'hasta el '+esc(fD(x.vence)):'por confirmar')+'</td></tr>').join('')+'</table></div>';
+  const rp=D.reportes||[];
+  if(rp.length) h+='<div class="card"><h2>Sus reportes</h2>'+rp.map(r=>'<div class="caso"><p>'+esc(r.descripcion)+'</p><span class="chip">'+esc(r.estado==='Nuevo'?'Recibido':r.estado)+'</span><p class="n">'+esc(fDT(r.ts))+'</p></div>').join('')+'</div>';
+  $('app').innerHTML=h; enlazar();
+}
+function caso(c){
+  let a='';
+  if(c.estado==='Visita programada'&&c.cita&&new Date(c.cita)>Date.now()) a='<div class="g2"><button class="btn" data-c="confirmar" data-id="'+esc(c.id)+'">Confirmo la visita</button><button class="btn sec" data-c="cambiar" data-id="'+esc(c.id)+'">Necesito otro horario</button></div>';
+  if(c.estado==='Resuelto'&&!c.encuesta) a='<p class="n">¿Cómo quedó el trabajo?</p><div class="stars" data-e="'+esc(c.id)+'">'+[1,2,3,4,5].map(i=>'<button data-s="'+i+'" class="'+(i<=(enc[c.id]||0)?'on':'')+'">'+(i<=(enc[c.id]||0)?'★':'☆')+'</button>').join('')+'</div>'+(enc[c.id]?'<button class="btn" data-en="'+esc(c.id)+'">Enviar</button>':'');
+  return '<div class="caso"><p><b>'+esc(c.trabajo||'Caso '+c.id)+'</b></p><span class="chip'+(c.estado.startsWith('Trabajo terminado')?' w':'')+'">'+esc(c.estado)+'</span>'
+    +(c.cita&&c.estado!=='Resuelto'?'<p class="n">Visita: '+esc(fDT(c.cita))+'</p>':'')+a+'</div>';
+}
+function enlazar(){
+  document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{
+    let t='';if(b.dataset.c==='cambiar'){t=prompt('¿Qué día y horario le convienen?');if(!t||!t.trim())return}
+    b.disabled=true;try{const r=await rpc('r3_prop_cita',{p_token:TK,p_id_ot:b.dataset.id,p_accion:b.dataset.c,p_texto:t.trim(),p_uid:uid()});if(r.error){toast(r.error);b.disabled=false;return}
+      toast(b.dataset.c==='confirmar'?'Gracias, visita confirmada.':'Recibido. La oficina le contactará para el nuevo horario.')}catch(e){toast('No se pudo enviar. Intente de nuevo.');b.disabled=false}});
+  document.querySelectorAll('[data-e] [data-s]').forEach(b=>b.onclick=()=>{enc[b.parentNode.dataset.e]=+b.dataset.s;pintar()});
+  document.querySelectorAll('[data-en]').forEach(b=>b.onclick=async()=>{const id=b.dataset.en;b.disabled=true;
+    try{const r=await rpc('r3_prop_encuesta',{p_token:TK,p_id_ot:id,p_nota:enc[id],p_comentario:'',p_uid:uid()});if(r.error){toast(r.error);b.disabled=false;return}toast('¡Gracias por su opinión!');await cargar()}catch(e){toast('No se pudo enviar.');b.disabled=false}});
+  const fi=$('fi');
+  $('bFo').onclick=()=>{if(fotos.length>=4)return toast('Ya tiene 4 fotos.');fi.click()};
+  fi.onchange=async()=>{const f=fi.files&&fi.files[0];fi.value='';if(!f)return;try{const d=await comprimir(f);fotos.push(d);$('th').insertAdjacentHTML('beforeend','<img src="'+d+'" alt="">')}catch(e){toast('No se pudo usar esa foto.')}};
+  $('bRe').onclick=async()=>{const d=($('rD').value||'').trim();if(!d)return toast('Cuéntenos qué pasa.');const b=$('bRe');b.disabled=true;toast('Enviando…',8000);
+    try{const r=await rpc('r3_prop_reportar',{p_token:TK,p:{area:$('rA').value,tipo:'',descripcion:d,horario:($('rH').value||'').trim(),uid:uid(),fotos}});
+      if(r.error){toast(r.error,5000);b.disabled=false;return}fotos=[];toast('Recibido. La oficina le contactará.',4000);await cargar()}catch(e){toast('No se pudo enviar. Revise su internet.');b.disabled=false}};
+}
+function comprimir(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);
+  let w=im.naturalWidth,h=im.naturalHeight,s=Math.min(1,1280/Math.max(w,h));const cv=document.createElement('canvas');
+  for(let k=0;k<6;k++){cv.width=Math.round(w*s);cv.height=Math.round(h*s);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+    for(const q of [0.72,0.6,0.5]){const d=cv.toDataURL('image/jpeg',q);if(d.length<200000)return res(d)}s*=0.8}
+  res(cv.toDataURL('image/jpeg',0.45))};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
+cargar();
+</script>
+</body></html>
